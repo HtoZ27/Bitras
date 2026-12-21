@@ -1,0 +1,33 @@
+[package]
+name = "bitras-fonts"
+version = "0.3.4"
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Process-wide font system for bitras (system scan, embedded-font budget, COLRv1, variation axes)"
+publish = false
+
+[dependencies]
+# Shared single version with every consumer (D-016): the box is the owner of
+# the one process-wide FontSystem. Old-drain path (core::font_queue) is
+# removed once every consumer migrates here; only this crate + cosmic-text
+# are ever loaded here (no backends, no core).
+# Adopted ahead of release (D-016 sec. 16 exception): the hecrj/cosmic-text rev
+# pinned by iced 0.15-dev + persistent system-font index cache (#510,
+# unreleased) + the local variations patch (F-121). Revert to the crate when
+# a release ships the cache (>= 0.19.1), re-running the full chain.
+cosmic-text = { version = "0.19", path = "../third_party/cosmic-text" }
+# Leaf value types (EllipsizeMode) -- downward dependency only; this
+# crate still imports neither core nor any backend.
+bitras-types = { version = "0.3.4", path = "../types" }
+# fontdb 0.24: matching the version the vendored cosmic-text pulls in, so
+# both depend on the exact same fontdb crate (no duplicate in the tree).
+fontdb = { version = "0.24", default-features = false, features = ["std"] }
+# COLRv1 layered glyphs (F-128, #68): same 0.44 line cosmic-text pulls.
+skrifa = { version = "0.44", default-features = false, features = ["std"] }
+read-fonts = { version = "0.41", default-features = false, features = ["std"] }
+swash = { version = "0.2", default-features = false, features = ["scale"] }
+
+[lints]
+workspace = true

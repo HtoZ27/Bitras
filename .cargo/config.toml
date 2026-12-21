@@ -1,0 +1,8 @@
+# Fast local paths (see AGENTS.md). Aliases only -- no build behavior changes.
+[alias]
+test-core = "test -p bitras-core --lib"
+test-anim = "test -p bitras-animation --lib"
+test-sw = "test -p bitras-software --lib"
+check-gpu = "check -p bitras-opengl -p bitras-vulkan -p bitras-webgpu --all-targets"
+test-gpu = "test -p bitras-opengl -p bitras-vulkan -p bitras-webgpu --lib"
+gate = "!bash scripts/ci-feature-gate.sh"

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Pre-rebase hook: block rebase on master
+
+BRANCH=$(git symbolic-ref HEAD 2>/dev/null | sed 's/refs\/heads\///')
+if [ "$BRANCH" = "master" ]; then
+    echo "ERROR: Rebase on master is forbidden!"
+    echo "Create a feature branch first, then rebase there."
+    exit 1
+fi
+exit 0

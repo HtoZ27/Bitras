@@ -1,0 +1,14 @@
+[package]
+name = "bitras-tray"
+version = "0.3.4"
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Status-tray configuration types for bitras (no icon/event loop)"
+
+[dependencies]
+ksni = "0.3"
+
+[lints]
+workspace = true

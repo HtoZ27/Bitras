@@ -1,0 +1,17 @@
+[package]
+name = "bench-compare"
+version = "0.1.0"
+edition = "2021"
+description = "Isolated headless perf harness: bitras software backend vs vello_cpu 0.5 (sparse-strips, multithreaded). NOT part of the production workspace — do NOT add to workspace.members."
+publish = false
+
+[dependencies]
+bitras-core = { version = "0.3.4", path = "../../core" }
+bitras-software = { version = "0.3.4", path = "../../backends/software" }
+bitras-vello-cpu = { version = "0.3.4", path = "../../backends/vello-cpu" }
+vello_cpu = { version = "0.5.0", features = ["multithreading"] }
+cosmic-text = { version = "0.19", path = "../../third_party/cosmic-text" }
+
+# Keep this crate OUT of the parent workspace so vello_cpu (a benchmark-only
+# dev tool) never enters production dependency resolution.
+[workspace]

@@ -1,0 +1,120 @@
+{
+  "duration": 2.0,
+  "frame_rate": 30.0,
+  "scene": {
+    "nodes": [
+      {
+        "id": 0,
+        "parent": null,
+        "kind": "Group",
+        "transform": {
+          "position": { "x": 0.0, "y": 0.0 },
+          "anchor": { "x": 0.0, "y": 0.0 },
+          "scale": { "x": 1.0, "y": 1.0 },
+          "rotation": 0.0
+        },
+        "opacity": 1.0
+      },
+      {
+        "id": 1,
+        "parent": 0,
+        "kind": {
+          "Shape": {
+            "path": {
+              "commands": [
+                { "MoveTo": { "x": 0.0, "y": 0.0 } },
+                { "LineTo": { "x": 100.0, "y": 0.0 } },
+                { "LineTo": { "x": 100.0, "y": 100.0 } },
+                { "LineTo": { "x": 0.0, "y": 100.0 } },
+                "Close"
+              ]
+            },
+            "fill": { "r": 1.0, "g": 0.0, "b": 0.0, "a": 1.0 },
+            "stroke": {
+              "color": { "r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0 },
+              "width": 2.0,
+              "dash": { "segments": [4.0, 2.0], "offset": 0.0 }
+            }
+          }
+        },
+        "transform": {
+          "position": { "x": 0.0, "y": 150.0 },
+          "anchor": { "x": 0.0, "y": 0.0 },
+          "scale": { "x": 1.0, "y": 1.0 },
+          "rotation": 0.0
+        },
+        "opacity": 1.0
+      },
+      {
+        "id": 2,
+        "parent": 0,
+        "kind": {
+          "Text": {
+            "content": "hello",
+            "rect": { "x": 0.0, "y": 0.0, "width": 200.0, "height": 24.0 },
+            "font": { "family": "sans-serif", "weight": 400, "style": 0 },
+            "font_size": 16.0,
+            "color": { "r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0 }
+          }
+        },
+        "transform": {
+          "position": { "x": 10.0, "y": 10.0 },
+          "anchor": { "x": 0.0, "y": 0.0 },
+          "scale": { "x": 1.0, "y": 1.0 },
+          "rotation": 0.0
+        },
+        "opacity": 1.0
+      }
+    ]
+  },
+  "tracks": [
+    {
+      "node": 1,
+      "property": "Position",
+      "keyframes": [
+        {
+          "time": 0.0,
+          "value": { "Vec2": { "x": 0.0, "y": 150.0 } },
+          "interpolation": { "CubicBezier": { "out_x": 0.42, "out_y": 0.0, "in_x": 0.58, "in_y": 1.0 } }
+        },
+        {
+          "time": 2.0,
+          "value": { "Vec2": { "x": 400.0, "y": 150.0 } },
+          "interpolation": "Linear"
+        }
+      ]
+    },
+    {
+      "node": 1,
+      "property": "FillColor",
+      "keyframes": [
+        {
+          "time": 0.0,
+          "value": { "Color": { "r": 1.0, "g": 0.0, "b": 0.0, "a": 1.0 } },
+          "interpolation": "Linear"
+        },
+        {
+          "time": 2.0,
+          "value": { "Color": { "r": 0.0, "g": 0.0, "b": 1.0, "a": 1.0 } },
+          "interpolation": "Linear"
+        }
+      ]
+    },
+    {
+      "node": 2,
+      "property": "Opacity",
+      "keyframes": [
+        {
+          "time": 0.0,
+          "value": { "Number": 1.0 },
+          "interpolation": "Hold"
+        },
+        {
+          "time": 1.0,
+          "value": { "Number": 0.5 },
+          "interpolation": "Linear"
+        }
+      ]
+    }
+  ]
+}

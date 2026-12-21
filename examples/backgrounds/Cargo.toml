@@ -1,0 +1,17 @@
+[package]
+name = "backgrounds"
+version = "0.1.0"
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Animated backgrounds: Aurora, Shimmer, and Spotlight built from portable gradient layers"
+
+[dependencies]
+bitras-core = { version = "0.3.4", path = "../../core" }
+bitras-software = { version = "0.3.4", path = "../../backends/software" }
+tiny-skia = "0.12"
+
+[lints]
+workspace = true

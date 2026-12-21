@@ -1,0 +1,21 @@
+#!/bin/sh
+# Master branch protection: prevent commits that reset history
+# This hook detects destructive operations on master
+
+BRANCH=$(git symbolic-ref HEAD 2>/dev/null | sed 's/refs\/heads\///')
+if [ "$BRANCH" != "master" ]; then
+    exit 0
+fi
+
+# Check for dangerous patterns in commit message
+MSG_FILE="$1"
+if [ -f "$MSG_FILE" ]; then
+    if grep -qiE 'reset.*hard|force.*push|rebase.*master|delete.*branch|rewrite.*history' "$MSG_FILE"; then
+        echo "ERROR: Cannot commit destructive operation on master!"
+        echo "Use 'git checkout -b <branch>' first, then work on your own branch."
+        echo "Only the repository owner should modify master."
+        exit 1
+    fi
+fi
+
+exit 0
