@@ -1,0 +1,46 @@
+[package]
+name = "bitras-opengl"
+version = "0.3.5"
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "OpenGL 3.3 core rendering backend for the bitras 2D engine"
+# B-008: internal-only -- depends on bitras-fonts and the local cosmic-text
+# fork (variations patch), so it is consumed by path/vendor, never crates.io.
+publish = false
+
+[features]
+# D23: same default SVG paint set as core/software.
+default = ["svg-group-opacity", "svg-text", "svg-gradient"]
+svg-group-opacity = ["bitras-core/svg-group-opacity"]
+svg-color-rotation = ["bitras-core/svg-color-rotation"]
+svg-text = ["bitras-core/svg-text"]
+svg-gradient = ["bitras-core/svg-gradient"]
+
+[dependencies]
+bitras-core = { version = "0.3.5", path = "../../core", default-features = false }
+bitras-fonts = { version = "0.3.5", path = "../../fonts" }
+bitras-textlayout = { version = "0.3.5", path = "../../textlayout" }
+glow = "0.18"
+naga = { version = "31", features = ["wgsl-in", "glsl-out"] }
+bytemuck = "1"
+# Adopted ahead of release (D-016 sec. 16 exception): rev = 0.19.0 + persistent
+# system-font index cache (#510, unreleased). Revert to crate when a release
+# ships the cache (>= 0.19.1), re-running the full build->lint->test chain.
+cosmic-text = { version = "0.19", path = "../../third_party/cosmic-text" }
+swash = "0.2"
+earcut = "0.4"
+png = "0.18"
+
+[dev-dependencies]
+# Headless GL smoke test only (T2.1): EGL provider for a real glow context.
+# Production code never touches EGL -- the backend takes an external Context.
+# `dynamic` (libloading) so libEGL resolves at test time, no build-time dep.
+khronos-egl = { version = "6", features = ["dynamic"] }
+# Phase-0 atomic gate: RSS+CPU comparison against the software reference.
+# Dev-only benchmark -- never linked into production bitras-opengl.
+bitras-software = { version = "0.3.5", path = "../software" }
+
+[lints]
+workspace = true

@@ -1,0 +1,23 @@
+[package]
+name = "widget-iced"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Live iced probe: vusial2-style dashboard drawn by the retained bitras widget tree"
+
+# B-008: example app built from internal path-only crates; not for
+# crates.io publication.
+publish = false
+
+[dependencies]
+bitras-core = { path = "../../core" }
+bitras-iced = { path = "../../integration/iced" }
+bitras-native-window = { path = "../../integration/native-window", features = ["x11", "wayland"] }
+# The runtime is generic over renderers; BitrasRenderer supplies the actual
+# compositor. tiny-skia keeps iced_renderer buildable in release even though
+# nothing uses its built-in renderer here.
+iced = { git = "https://github.com/iced-rs/iced", rev = "1778a675d3183f40c2e7cc2ab3234fe03cdba734", default-features = false, features = ["vello-cpu", "thread-pool", "tokio", "x11", "wayland", "wayland-dlopen"] }
+
+[lints]
+workspace = true

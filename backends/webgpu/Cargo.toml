@@ -1,0 +1,39 @@
+[package]
+name = "bitras-webgpu"
+version = "0.3.5"
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "WebGPU rendering backend for BITRAS Render"
+# B-008: internal-only -- depends on bitras-fonts and the local cosmic-text
+# fork (variations patch), so it is consumed by path/vendor, never crates.io.
+publish = false
+
+[features]
+# F-134 (F-12): mirror software/opengl so SVG feature selection is
+# symmetric across backends (D23 defaults match core).
+default = ["svg-group-opacity", "svg-text", "svg-gradient"]
+svg-group-opacity = ["bitras-core/svg-group-opacity"]
+svg-color-rotation = ["bitras-core/svg-color-rotation"]
+svg-text = ["bitras-core/svg-text"]
+svg-gradient = ["bitras-core/svg-gradient"]
+
+[dependencies]
+bitras-core = { version = "0.3.5", path = "../../core", default-features = false }
+bitras-fonts = { version = "0.3.5", path = "../../fonts" }
+bitras-textlayout = { version = "0.3.5", path = "../../textlayout" }
+cosmic-text = { version = "0.19", path = "../../third_party/cosmic-text" }
+wgpu = "31"
+naga = { version = "31", features = ["wgsl-in"] }
+earcut = "0.4"
+bytemuck = "1"
+# F-209: build raw window handles for `Instance::create_surface_unsafe`
+# on the window-present path (0.6 matches iced's raw handles).
+raw-window-handle = "0.6"
+# Block on the async GPU init (N5: also used by `BackendSurface::new_offscreen`
+# and the iced integration's `webgpu` feature).
+pollster = "1"
+
+[lints]
+workspace = true

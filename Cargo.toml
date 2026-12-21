@@ -1,0 +1,76 @@
+[workspace]
+members = [
+    "types",
+    "textlayout",
+    "core",
+    "animation",
+    "fonts",
+    "backends/software",
+    "backends/opengl",
+    "backends/vulkan",
+    "backends/webgpu",
+    "backends/vello-cpu",
+    "integration/iced",
+    "integration/animation-bitras",
+    "integration/lottie-bitras",
+    "integration/native-window",
+    "integration/layer-shell",
+    "integration/notify",
+    "integration/tray",
+    "tools/compare-png",
+    "tools/read-meta",
+    "examples/widget-glass",
+    "examples/dashboard-tab",
+    "examples/widget-kit",
+    "examples/widget-iced",
+    "examples/showcase",
+    "examples/depth-25d",
+    "examples/backgrounds",
+    "examples/charts",
+    "examples/candle-3d",
+]
+exclude = [
+    "third_party/cosmic-text",
+]
+resolver = "2"
+
+# Shared package metadata for workspace members. Members use
+# `*.workspace = true`; version and description stay per crate (0.3.x vs
+# 0.1.0 examples), and bitras-iced keeps its own 1.93 rust-version.
+[workspace.package]
+edition = "2021"
+license = "GPL-3.0-only"
+repository = "https://github.com/HtoZ27/Bitras"
+rust-version = "1.90"
+
+# Shared lints. Deliberately conservative: no unsafe/panic lints that would
+# flood existing code; production panic counts are frozen separately by
+# scripts/check-panic-budget.py.
+[workspace.lints.rust]
+unused_lifetimes = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+mem_forget = "warn"
+todo = "warn"
+unimplemented = "warn"
+
+# iced 0.15-dev is consumed from git (pinned rev, see
+# integration/iced/Cargo.toml). Its cosmic-text is the hecrj git rev;
+# patch that source to the local fork so the variations feature stays
+# in the single process-wide font graph. The iced 0.14 unification
+# vendoring (iced_graphics/iced_tiny_skia/cryoglyph) was removed in the
+# 0.15 migration; see git history for those trees.
+[patch."https://github.com/hecrj/cosmic-text.git"]
+cosmic-text = { path = "third_party/cosmic-text" }
+
+# Disk hygiene (2026-12-14): dependency DWARF dominated dev/test
+# artifacts (target/debug/deps was ~15G; 46 test/example binaries
+# >100M). Dependencies build without debug info; workspace members
+# keep their default debug info, so backtraces into Bitras code stay
+# exact. The "*" spec intentionally does not match workspace members.
+[profile.dev.package."*"]
+debug = false
+
+[profile.test.package."*"]
+debug = false

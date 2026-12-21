@@ -1,0 +1,50 @@
+[package]
+name = "bitras-core"
+version = "0.3.5"
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+# B-008: internal-only -- depends on the internal `bitras-types` leaf
+# (`publish = false`), so it is consumed by path/vendor like the rest
+# of the workspace. Publish `bitras-types` first to reverse this.
+publish = false
+description = "Zero-dependency scene/compositor core for the bitras 2D engine (scene graph, render commands, geometry, SVG)"
+
+[dependencies]
+# F-210 (eval D-45): leaf value types (Color/Rect/dither) shared with
+# bitras-animation; core stays zero-dependency beyond this leaf.
+bitras-types = { version = "0.3.5", path = "../types" }
+selectors = { version = "0.39", optional = true }
+cssparser = { version = "0.37", optional = true }
+precomputed-hash = { version = "0.1", optional = true }
+fearless_simd = { version = "1.3", optional = true }
+# Zero-dependency core by DEFAULT: features gate pure-code paths,
+# except `svg-selectors`, which optionally pulls selectors/cssparser.
+
+[features]
+# D23: the SVG paints that have complete implementations ship enabled, so an
+# application that does not enumerate features still renders gradients, text
+# and group opacity. `svg-color-rotation` stays opt-in.
+default = ["svg-group-opacity", "svg-text", "svg-gradient"]
+svg-group-opacity = []
+svg-color-rotation = []
+svg-text = []
+svg-gradient = []
+# F-145: full CSS selector engine (Servo `selectors`) behind a
+# feature so the default core build stays dependency-free.
+svg-selectors = ["dep:selectors", "dep:cssparser", "dep:precomputed-hash"]
+# F-146 (#71): optional SIMD flattening; default build stays
+# dependency-free and scalar.
+simd = ["dep:fearless_simd"]
+
+# P6: measurement gate for all future perf work (bench harness, no opts yet).
+[dev-dependencies]
+criterion = { version = "0.8", features = ["html_reports"] }
+
+[[bench]]
+name = "pipeline"
+harness = false
+
+[lints]
+workspace = true

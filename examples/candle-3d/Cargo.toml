@@ -1,0 +1,17 @@
+[package]
+name = "candle-3d"
+version = "0.1.0"
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "3D candle still life: 3D vertices, camera, and lighting computed in the example, rendered with Bitras paths and projective planes"
+
+[dependencies]
+bitras-core = { version = "0.3.5", path = "../../core" }
+bitras-software = { version = "0.3.5", path = "../../backends/software" }
+tiny-skia = "0.12"
+
+[lints]
+workspace = true

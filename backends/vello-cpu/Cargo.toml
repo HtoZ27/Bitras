@@ -1,0 +1,33 @@
+[package]
+name = "bitras-vello-cpu"
+version = "0.3.5"
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Optional vello_cpu (sparse-strips) software raster backend for simple bitras scenes; complex frames (filters, SVG, text, images) fall back to bitras-software per frame"
+# Internal-only for now: tracks the vello_cpu 0.5 API directly.
+publish = false
+
+[features]
+# Mirror the other backends (D23): same default SVG paint set, forwarded
+# to both core and the software fallback so per-frame fallback frames
+# render with the same paints as native ones.
+default = ["svg-group-opacity", "svg-text", "svg-gradient"]
+svg-group-opacity = ["bitras-core/svg-group-opacity", "bitras-software/svg-group-opacity"]
+svg-color-rotation = ["bitras-core/svg-color-rotation", "bitras-software/svg-color-rotation"]
+svg-text = ["bitras-core/svg-text", "bitras-software/svg-text"]
+svg-gradient = ["bitras-core/svg-gradient", "bitras-software/svg-gradient"]
+
+[dependencies]
+bitras-core = { version = "0.3.5", path = "../../core", default-features = false }
+bitras-software = { version = "0.3.5", path = "../software", default-features = false }
+vello_cpu = { version = "0.5", features = ["multithreading"] }
+tiny-skia = "0.12"
+bitras-textlayout = { version = "0.3.5", path = "../../textlayout" }
+bitras-fonts = { version = "0.3.5", path = "../../fonts" }
+cosmic-text = { version = "0.19", path = "../../third_party/cosmic-text", features = ["peniko"] }
+swash = "0.2"
+
+[lints]
+workspace = true

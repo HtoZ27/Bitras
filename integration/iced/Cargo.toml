@@ -1,0 +1,145 @@
+[package]
+name = "bitras-iced"
+version = "0.3.5"
+rust-version = "1.93"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "iced 0.15-dev renderer backend powered by bitras (software/OpenGL/Vulkan/WebGPU compositors)"
+# B-008: internal-only -- the backend stack depends on bitras-fonts and the
+# local cosmic-text fork (variations patch), and the iced deps are git-only;
+# consumed by path/vendor only.
+publish = false
+
+[features]
+# D23: SVG gradients/text/group opacity are on in the default build.
+default = ["software", "svg-group-opacity", "svg-text", "svg-gradient"]
+# G12: the software backend stays the default, zero-system-dependency path.
+# Opt out with `--no-default-features` (requires opengl/vulkan instead);
+# building with no backend at all is a `compile_error!` (see lib.rs).
+software = ["dep:bitras-software"]
+# Performance CPU path for large scenes (sparse-strips, multithreaded,
+# per-frame software fallback for complex content). Selected
+# automatically over software when compiled in and no GPU backend wins;
+# force with BITRAS_BACKEND=vello-cpu.
+vello-cpu = ["dep:bitras-vello-cpu"]
+# G1: enable creating a real GL 3.3+ core context (EGL pbuffer) and driving the
+# OpenGLBackend behind `Box<dyn BackendSurface>`. Off by default -- software
+# (softbuffer) remains the default, zero-system-dependency path.
+opengl = ["dep:bitras-opengl", "dep:khronos-egl", "dep:glow", "dep:libloading", "dep:raw-window-handle"]
+# G12/V1: enable the Vulkan backend behind the same `Box<dyn BackendSurface>`.
+# Off by default (requires a Vulkan-capable GPU); software remains the default.
+# F-158: raw-window-handle extracts the native window for WSI attach.
+vulkan = ["dep:bitras-vulkan", "dep:raw-window-handle"]
+# N5: enable the WebGPU backend behind the same `Box<dyn BackendSurface>`.
+# Off by default; device init is blocked on once at compositor creation.
+# F-209: raw-window-handle extracts the native window for the
+# WebGPU window-surface present path.
+webgpu = ["dep:bitras-webgpu", "dep:pollster", "dep:raw-window-handle"]
+layer-shell = ["dep:bitras-layer-shell"]
+tray = ["dep:bitras-tray"]
+svg-group-opacity = ["bitras-core/svg-group-opacity", "bitras-software?/svg-group-opacity", "bitras-opengl?/svg-group-opacity", "bitras-vulkan?/svg-group-opacity", "bitras-webgpu?/svg-group-opacity", "bitras-vello-cpu?/svg-group-opacity"]
+svg-color-rotation = ["bitras-core/svg-color-rotation", "bitras-software?/svg-color-rotation", "bitras-opengl?/svg-color-rotation", "bitras-vulkan?/svg-color-rotation", "bitras-webgpu?/svg-color-rotation", "bitras-vello-cpu?/svg-color-rotation"]
+svg-text = ["bitras-core/svg-text", "bitras-software?/svg-text", "bitras-opengl?/svg-text", "bitras-vulkan?/svg-text", "bitras-webgpu?/svg-text", "bitras-vello-cpu?/svg-text"]
+svg-gzip = ["dep:flate2"]
+svg-gradient = ["bitras-core/svg-gradient", "bitras-software?/svg-gradient", "bitras-opengl?/svg-gradient", "bitras-vulkan?/svg-gradient", "bitras-webgpu?/svg-gradient", "bitras-vello-cpu?/svg-gradient"]
+
+[dependencies]
+bitras-core = { version = "0.3.5", path = "../../core", default-features = false }
+bitras-fonts = { version = "0.3.5", path = "../../fonts" }
+bitras-software = { version = "0.3.5", path = "../../backends/software", optional = true, default-features = false }
+# Window-policy types shared with hosts. The native backend stays opt-in in the
+# app crate (`features = ["x11"]`), so the iced integration only carries the
+# plain InputRegion/InputRegionSink values.
+bitras-native-window = { version = "0.3.5", path = "../native-window", default-features = false }
+# OpenGL backend, wired only when the `opengl` feature asks for it.
+bitras-opengl = { version = "0.3.5", path = "../../backends/opengl", optional = true, default-features = false }
+# Vulkan backend, wired only when the `vulkan` feature asks for it.
+bitras-vulkan = { version = "0.3.5", path = "../../backends/vulkan", optional = true, default-features = false }
+# WebGPU backend, wired only when the `webgpu` feature asks for it.
+bitras-webgpu = { version = "0.3.5", path = "../../backends/webgpu", optional = true, default-features = false }
+# vello-cpu hybrid backend, wired only when the `vello-cpu` feature asks for it.
+bitras-vello-cpu = { version = "0.3.5", path = "../../backends/vello-cpu", optional = true, default-features = false }
+# Block on the async WebGPU device init at compositor creation only.
+pollster = { version = "1", optional = true }
+bitras-layer-shell = { version = "0.3.5", path = "../layer-shell", optional = true }
+bitras-tray = { version = "0.3.5", path = "../tray", optional = true }
+# Runtime EGL provider via libloading (`dynamic`): resolves libEGL on X11/Mesa
+# systems without any build-time native dependency (same approach as the
+# backend's headless smoke test).
+khronos-egl = { version = "6", features = ["dynamic"], optional = true }
+glow = { version = "0.18", optional = true }
+# F-151: resolve wl_egl_window_create/resize/destroy from libwayland-egl at
+# runtime, so X11-only systems need no Wayland library at build or run time.
+libloading = { version = "0.8", optional = true }
+# F-151: read the raw X11/Wayland window and display handles supplied by iced.
+raw-window-handle = { version = "0.6", optional = true }
+iced-core = { package = "iced_core", git = "https://github.com/iced-rs/iced", rev = "1778a675d3183f40c2e7cc2ab3234fe03cdba734" }
+iced-graphics = { package = "iced_graphics", git = "https://github.com/iced-rs/iced", rev = "1778a675d3183f40c2e7cc2ab3234fe03cdba734", features = ["geometry", "image", "svg"] }
+# D2: backend-independent PNG decoder (the software feature can be off).
+png = "0.18"
+# D13: icon formats beyond PNG. JPEG and GIF are stable, pure-Rust
+# decoders; BMP is decoded in-tree (uncompressed 8/24/32-bit).
+jpeg-decoder = "0.3"
+gif = "0.14"
+# B-006: WebP (lossy, lossless and alpha; pure Rust, MSRV 1.80).
+image-webp = "0.2"
+# F-231 (eval D-32): TIFF/QOI/ICO fallback decoding (AVIF has no
+# pure-Rust decoder in the image crate and stays an explicit error).
+image = { version = "0.25", default-features = false, features = ["tiff", "qoi", "ico"] }
+# B-003: EXIF orientation for phone photos. Already in the lock graph
+# through iced_graphics; adding it directly keeps the decoder backend-neutral.
+kamadak-exif = "0.6"
+# Cosmic-text: our direct dep is the vendored hecrj 0.19 line (F-121).
+# iced 0.15-dev depends on the hecrj git rev; the root
+# [patch."https://github.com/hecrj/cosmic-text.git"] points that source at
+# this same path, so the workspace graph is 0.19-only. Building this crate
+# standalone resolves the same path dep (no transitive 0.15).
+cosmic-text = { version = "0.19", path = "../../third_party/cosmic-text", features = ["swash"] }
+# G3: cursor columns and edit units are grapheme clusters; UAX #29 (unicode
+# words) drives WordLeft/WordRight. Already in the lockfile via iced/iced_core.
+unicode-segmentation = "1.13"
+softbuffer = "0.4"
+bytemuck = "1"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"], optional = true }
+[dev-dependencies]
+# F-151 harness: create a real X11 window and read its pixels back, so the
+# EGL window-surface present path is proven end-to-end (GPU blit + swap), not
+# just unit-tested against an offscreen pbuffer. `x11-dl` is dlsym-based and
+# adds no build-time headers; `pollster` blocks on the async compositor init.
+x11-dl = "2"
+pollster = "1"
+# F-151 Wayland gate: a real wl_surface/xdg_toplevel to hand the compositor.
+# Same iced-rs/winit fork+rev iced_winit uses (see the `iced` dev-dep
+# below) so dev examples share the single winit/smithay/calloop graph
+# instead of a second crates.io winit 0.30 copy.
+winit = { git = "https://github.com/iced-rs/winit.git", rev = "48116469f15d3bc52b5e56bb516694be8882870d", default-features = false, features = ["wayland", "rwh_06"] }
+# B-015: full application example (integration/iced/examples/iced_app.rs).
+# Dev-only. iced's built-in renderer stays unused (the app runs
+# BitrasRenderer), but iced 0.15-dev's `iced_renderer` crate refuses to
+# compile in release without *some* built-in renderer feature; `vello-cpu`
+# is the smallest choice and does not pull wgpu.
+iced = { git = "https://github.com/iced-rs/iced", rev = "1778a675d3183f40c2e7cc2ab3234fe03cdba734", default-features = false, features = ["vello-cpu", "thread-pool", "x11", "wayland", "wayland-dlopen"] }
+
+[[example]]
+name = "egl_present_x11"
+required-features = ["opengl"]
+
+[[example]]
+name = "egl_present_wayland"
+required-features = ["opengl"]
+
+[[example]]
+name = "vulkan_present_x11"
+required-features = ["vulkan"]
+
+[[example]]
+name = "vulkan_present_wayland"
+required-features = ["vulkan"]
+
+[[example]]
+name = "webgpu_present_x11"
+required-features = ["webgpu"]
+
+[lints]
+workspace = true

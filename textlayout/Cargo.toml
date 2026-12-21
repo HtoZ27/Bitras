@@ -1,0 +1,19 @@
+[package]
+name = "bitras-textlayout"
+version = "0.3.5"
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Shared text-layout conversion helpers for the BITRAS backends (span -> cosmic-text attrs, layout cache keys)"
+# B-008: internal-only -- depends on bitras-fonts and the local cosmic-text
+# fork, so it is consumed by path/vendor, never crates.io.
+publish = false
+
+[dependencies]
+bitras-core = { version = "0.3.5", path = "../core", default-features = false }
+bitras-fonts = { version = "0.3.5", path = "../fonts" }
+cosmic-text = { version = "0.19", path = "../third_party/cosmic-text" }
+
+[lints]
+workspace = true

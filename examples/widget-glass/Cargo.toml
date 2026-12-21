@@ -1,0 +1,18 @@
+[package]
+name = "widget-glass"
+version = "0.1.0"
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "T4 example: transparent-style 230x600 window (title + bar + Arabic RTL + glass panel)"
+
+[dependencies]
+bitras-core = { version = "0.3.5", path = "../../core" }
+bitras-fonts = { version = "0.3.5", path = "../../fonts" }
+bitras-software = { version = "0.3.5", path = "../../backends/software" }
+tiny-skia = "0.12"
+
+[lints]
+workspace = true
