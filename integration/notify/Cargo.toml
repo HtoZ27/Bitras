@@ -1,0 +1,18 @@
+[package]
+name = "bitras-notify"
+version = "0.1.0"
+rust-version.workspace = true
+edition.workspace = true
+# Internal-only (B-008 workspace policy); versioning stays independent.
+publish = false
+license.workspace = true
+repository.workspace = true
+description = "System notifications for Bitras apps (Linux org.freedesktop.Notifications client)"
+
+[dependencies]
+
+[target.'cfg(unix)'.dependencies]
+zbus = "5"
+
+[lints]
+workspace = true

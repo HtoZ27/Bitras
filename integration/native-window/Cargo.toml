@@ -1,0 +1,28 @@
+[package]
+name = "bitras-native-window"
+version = "0.3.3"
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Native window policy for bitras widget surfaces (X11 input shapes, EWMH state, struts)"
+
+[features]
+default = []
+# X11/EWMH application through x11rb. Off by default so non-X11 consumers do
+# not link an X11 client; the widget surface itself only needs the plain types.
+x11 = ["dep:x11rb"]
+# Wayland input regions through the surface winit already owns. The compositor
+# and display pointers come from raw-window-handle 0.6; no second event loop is
+# created and no winit event queue is dispatched.
+wayland = ["dep:wayland-client"]
+
+[dependencies]
+bitras-core = { version = "0.3.3", path = "../../core", default-features = false }
+raw-window-handle = "0.6"
+x11rb = { version = "0.13", features = ["shape"], optional = true }
+wayland-client = { version = "0.31", features = ["system"], optional = true }
+
+[lints]
+workspace = true

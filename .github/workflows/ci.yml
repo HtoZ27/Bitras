@@ -1,0 +1,237 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Fast, no Rust build: fix-log index, cosmic-text vendor hashes,
+      # file-size guards, production panic budget, absolute-path/symlink check.
+      - name: repository hygiene
+        run: bash scripts/ci-hygiene.sh
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: cargo audit (RustSec advisories; vulnerabilities fail)
+        uses: rustsec/audit-check@v2.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: cargo deny (advisories, bans, licenses, sources)
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system deps
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev libfreetype6-dev
+      - name: cargo fmt
+        run: cargo fmt --all -- --check
+      - name: cargo clippy (workspace, all targets)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: cargo check
+        run: cargo check --workspace
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system deps
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev libfreetype6-dev
+      # Every workspace member: core, animation (IR/evaluator/mixer/
+      # morph/perf), fonts, the four backends, iced, animation/lottie
+      # adapters, layer-shell/tray types and the tools.
+      - name: cargo test (workspace)
+        run: cargo test --workspace --no-fail-fast
+
+  animation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system deps
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev libfreetype6-dev
+      # B-016: a named blocking gate for the animation family and the
+      # Lottie subset compiler. The workspace job above also runs them;
+      # this one keeps the support surface visible and fails on its own.
+      - name: animation family + Lottie compiler
+        run: >-
+          cargo test --no-fail-fast
+          -p bitras-animation -p bitras-animation-bitras
+          -p bitras-animation-lottie
+
+  backend-matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system deps
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev libfreetype6-dev
+      - name: default cell
+        run: cargo test -p bitras-iced --lib
+      - name: no-software cell (vulkan)
+        run: cargo test -p bitras-iced --lib --no-default-features --features vulkan
+      - name: clippy no-software cell
+        run: cargo clippy -p bitras-iced --all-targets --no-default-features --features vulkan -- -D warnings
+      - name: all svg flags cell
+        run: cargo test -p bitras-iced --lib --features svg-group-opacity,svg-color-rotation,svg-text,svg-gzip,svg-gradient
+      - name: opengl present (check only, needs EGL at runtime)
+        run: cargo check -p bitras-iced --features opengl
+      - name: vello-cpu cell
+        run: cargo test -p bitras-iced --lib --no-default-features --features vello-cpu
+      - name: webgpu cell (check only, needs GPU at runtime)
+        run: cargo check -p bitras-iced --no-default-features --features webgpu
+      - name: zero-backend guard must fail
+        run: "! cargo check -p bitras-iced --no-default-features"
+
+  feature-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system deps
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev libfreetype6-dev
+      - name: feature-matrix compile + bare-core test gate
+        run: bash scripts/ci-feature-gate.sh
+
+  gpu-backends:
+    runs-on: ubuntu-latest
+    # Aligned with vello's proven GPU-less setup (xvfb + llvmpipe +
+    # lavapipe). Blocking: F-161l fixed the two GL SVG mask failures and
+    # F-161m the Vulkan screenshot off-by-one (the pre-existing failures
+    # that kept this job non-blocking), so strict init failures and pixel
+    # regressions now fail the branch.
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install software-rasterizer mesa stacks
+        # llvmpipe (OpenGL/EGL) + lavapipe (Vulkan) let the GPU
+        # backend suites actually execute on GPU-less runners.
+        run: >-
+          sudo apt-get update && sudo apt-get install -y
+          xvfb libegl-mesa0 libgl1-mesa-dri libxcb-xfixes0-dev
+          mesa-vulkan-drivers libfontconfig-dev libfreetype6-dev
+      - name: "GPU backend suites (strict: init failure is a hard failure)"
+        env:
+          BITRAS_STRICT_GPU_TESTS: "1"
+        run: xvfb-run -a cargo test -p bitras-opengl -p bitras-vulkan -p bitras-webgpu
+      - name: "Cross-backend parity harness (five engines, strict)"
+        # WP-21 / review item 3: the unified parity harness renders the
+        # same fixtures on software, vello-cpu, OpenGL, Vulkan and WebGPU
+        # with shared tolerances; strict mode makes a skipped GPU leg fail.
+        env:
+          BITRAS_STRICT_GPU_TESTS: "1"
+        run: >-
+          xvfb-run -a cargo test -p bitras-iced --test parity
+          --features vello-cpu,opengl,vulkan,webgpu,svg-color-rotation
+
+  msrv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.93
+      - name: Install system deps
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev libfreetype6-dev
+      - name: cargo check on the workspace MSRV (1.93, iced)
+        run: cargo check --workspace
+
+  # The core/backend crates declare 1.90. Check that claim separately on a
+  # 1.90 toolchain so the workspace-wide 1.93 floor (iced) cannot hide a
+  # regression in the dependency-light subset.
+  msrv-base:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.90
+      - name: Install system deps
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev libfreetype6-dev
+      - name: cargo check without the iced integration
+        run: >-
+          cargo check
+          -p bitras-core -p bitras-animation -p bitras-fonts
+          -p bitras-software -p bitras-opengl -p bitras-vulkan -p bitras-webgpu
+          -p bitras-animation-bitras -p bitras-animation-lottie
+          -p bitras-layer-shell -p bitras-tray -p bitras-vello-cpu -p bitras-notify
+          -p compare-png -p read-meta -p widget-glass -p dashboard-tab
+
+  iced-example:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system deps
+        run: >-
+          sudo apt-get update && sudo apt-get install -y
+          libfontconfig-dev libfreetype6-dev libxkbcommon0
+          libxkbcommon-x11-0 xvfb
+      # B-015: the full application example must boot, render the widget
+      # tree and present at least one frame (software backend, no GPU).
+      # `--smoke` makes the event loop quit after ~1.5 s with exit 0.
+      - name: iced application smoke (software, xvfb)
+        env:
+          BITRAS_BACKEND: software
+        run: xvfb-run -a cargo run -p bitras-iced --example iced_app -- --smoke
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # B-008 (internal-only): only bitras-tray has no internal path
+      # dependencies and stays packageable. bitras-layer-shell depends on
+      # internal bitras-core/bitras-native-window, so it is publish=false
+      # and is intentionally not packaged. The tarball is verified for real
+      # (no `--no-verify`).
+      - name: cargo package (patch-free leaf crate)
+        run: cargo package -p bitras-tray
+
+  pixel-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev
+      - run: bash scripts/ci-pixel-gate.sh
+
+  # A2 reference vectors are still being expanded, so this job is explicitly
+  # ADVISORY (continue-on-error) and separate from the blocking pixel-gate.
+  # It reports pass/fail and uploads diffs; do not treat a red A2 job as a
+  # merge blocker until scripts/a2/vectors.sh and reference/ are complete.
+  a2-advisory:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev
+      - name: A2 full validation (advisory)
+        run: |
+          echo "### A2 validation — advisory (non-blocking)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Reference vectors are incomplete; see docs/A2-status.md." >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/a2/full.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pixel-diffs
+          path: target/a2-diff/
+
+  perf-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev
+      - run: bash scripts/ci-perf-gate.sh

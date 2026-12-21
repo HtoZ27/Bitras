@@ -1,0 +1,16 @@
+[package]
+name = "compare-png"
+version = "0.1.0"
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+tiny-skia = "0.12"
+bitras-core = { version = "0.3.3", path = "../../core" }
+bitras-software = { version = "0.3.3", path = "../../backends/software" }
+
+[lints]
+workspace = true

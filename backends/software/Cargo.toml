@@ -1,0 +1,48 @@
+[package]
+name = "bitras-software"
+version = "0.3.3"
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "CPU (tiny-skia) rendering backend for the bitras 2D engine"
+# B-008: internal-only -- depends on bitras-fonts and the local cosmic-text
+# fork (variations patch), so it is consumed by path/vendor, never crates.io.
+publish = false
+
+[features]
+# D23: match core's defaults so the feature-gated SVG tests run in a plain
+# `cargo test --workspace` and the backend sees the same paints as core.
+default = ["svg-group-opacity", "svg-text", "svg-gradient"]
+svg-group-opacity = ["bitras-core/svg-group-opacity"]
+svg-color-rotation = ["bitras-core/svg-color-rotation"]
+svg-text = ["bitras-core/svg-text"]
+svg-gradient = ["bitras-core/svg-gradient"]
+
+[dependencies]
+bitras-core = { version = "0.3.3", path = "../../core", default-features = false }
+bitras-fonts = { version = "0.3.3", path = "../../fonts" }
+bitras-textlayout = { version = "0.3.3", path = "../../textlayout" }
+# Pinned to the 0.12 series (patch releases allowed): our software
+# rasterizer is built on tiny-skia's API (PixmapPaint/Shaders/
+# Transforms). Upstream iced#3306 migrates to vello_cpu -- we track
+# it as watcher (D-014), we do not follow blindly.
+tiny-skia = "0.12"
+# Adopted ahead of release (D-016 sec. 16 exception): rev = 0.19.0 + persistent
+# system-font index cache (#510, unreleased). Revert to crate when a release
+# ships the cache (>= 0.19.1), re-running the full build->lint->test chain.
+cosmic-text = { version = "0.19", path = "../../third_party/cosmic-text" }
+rustc-hash = "2.1"
+bytemuck = "1"
+
+[dev-dependencies]
+criterion = { version = "0.8", features = ["html_reports"] }
+# Golden-test PNG decoding for differential pixel comparison (F-146).
+png = "0.18"
+
+[[bench]]
+name = "font_init"
+harness = false
+
+[lints]
+workspace = true

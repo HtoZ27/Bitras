@@ -1,0 +1,43 @@
+[package]
+name = "bitras-vulkan"
+version = "0.3.3"
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Vulkan rendering backend for BITRAS Render"
+# B-008: internal-only -- depends on bitras-fonts and the local cosmic-text
+# fork (variations patch), so it is consumed by path/vendor, never crates.io.
+publish = false
+
+[features]
+# F-134 (F-12): mirror software/opengl so SVG feature selection is
+# symmetric across backends (D23 defaults match core).
+default = ["svg-group-opacity", "svg-text", "svg-gradient"]
+svg-group-opacity = ["bitras-core/svg-group-opacity"]
+svg-color-rotation = ["bitras-core/svg-color-rotation"]
+svg-text = ["bitras-core/svg-text"]
+svg-gradient = ["bitras-core/svg-gradient"]
+
+[dependencies]
+bitras-core = { version = "0.3.3", path = "../../core", default-features = false }
+bitras-fonts = { version = "0.3.3", path = "../../fonts" }
+bitras-textlayout = { version = "0.3.3", path = "../../textlayout" }
+ash = "0.38"
+earcut = "0.4"
+# Runtime WGSL -> SPIR-V for the Kawase/composite/color/text shaders (pure
+# Rust, same major version the workspace already builds via wgpu -- no duplicate).
+naga = { version = "31", features = ["glsl-in", "spv-out", "wgsl-in"] }
+# Pod casts for push constants + vertex uploads (same as opengl/iced/webgpu).
+bytemuck = "1"
+# Glyph shaping + rasterization (shared with opengl/software backends).
+# Adopted ahead of release (D-016 sec. 16 exception): rev = 0.19.0 + persistent
+# system-font index cache (#510, unreleased). Revert to crate when a release
+# ships the cache (>= 0.19.1), re-running the full build->lint->test chain.
+cosmic-text = { version = "0.19", path = "../../third_party/cosmic-text" }
+swash = "0.2"
+# PNG encoding for the BackendSurface screenshot path (encode_frame_png).
+png = "0.18"
+
+[lints]
+workspace = true

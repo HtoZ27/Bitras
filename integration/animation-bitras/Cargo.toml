@@ -1,0 +1,22 @@
+[package]
+name = "bitras-animation-bitras"
+version = "0.3.3"
+rust-version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Adapter from bitras-animation evaluated scenes to bitras-core scenes"
+
+# B-008: depends on internal path-only crates (bitras-core,
+# bitras-animation), so it is internal-only.
+publish = false
+
+[dependencies]
+bitras-animation = { version = "0.3.3", path = "../../animation" }
+bitras-core = { version = "0.3.3", path = "../../core", default-features = false }
+
+[dev-dependencies]
+bitras-software = { version = "0.3.3", path = "../../backends/software" }
+
+[lints]
+workspace = true

@@ -1,0 +1,10 @@
+ M backends/opengl/src/text.rs
+ M docs/project_status.md
+ M integration/iced/src/conversions.rs
+ M integration/iced/src/editor.rs
+ M integration/iced/src/paragraph.rs
+ M tools/bench-compare/src/bitras.rs
+ M tools/bench-compare/src/vello.rs
+ M tools/read-meta/src/main.rs
+?? docs/perf-vs-vello.md
+?? tools/bench-compare/results/
